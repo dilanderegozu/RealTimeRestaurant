@@ -1,17 +1,21 @@
-﻿using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.AspNetCore.SignalR;
+using Microsoft.EntityFrameworkCore;
 using RealTimeRestaurant.WebApi.Context;
 using RealTimeRestaurant.WebApi.Dtos.OrderDtos;
 using RealTimeRestaurant.WebApi.Entities;
+using RealTimeRestaurant.WebApi.Hubs;
 
 namespace RealTimeRestaurant.WebApi.Services.OrderService
 {
     public class OrderService : IOrderService
     {
         private readonly OrderContext _context;
+        private readonly IHubContext<OrderHub> _hubContext;
 
-        public OrderService(OrderContext context)
+        public OrderService(OrderContext context, IHubContext<OrderHub> hubContext)
         {
             _context = context;
+            _hubContext = hubContext;
         }
 
         public async Task<List<ResultOrderDto>> GetAllOrdersAsync()
@@ -56,11 +60,14 @@ namespace RealTimeRestaurant.WebApi.Services.OrderService
                 ProductPrice = createOrderDto.ProductPrice,
                 TableNumber = createOrderDto.TableNumber,
                 OrderStatus = "Pending",
-                OrderTime = DateTime.Now
+                OrderTime = DateTime.UtcNow
             };
 
             await _context.Orders.AddAsync(order);
             await _context.SaveChangesAsync();
+            var totelOrderCount = await _context.Orders.CountAsync();
+            await _hubContext.Clients.All.SendAsync("ReceiveTotalOrderCount", totelOrderCount);
+        
         }
 
         public async Task UpdateOrderAsync(UpdateOrderDto updateOrderDto)

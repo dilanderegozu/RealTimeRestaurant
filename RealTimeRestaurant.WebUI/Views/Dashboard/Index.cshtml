@@ -1,0 +1,33 @@
+﻿@{
+    Layout = null;
+}
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.7/signalr.min.js"></script>
+
+<script>
+    var connection = new signalR.HubConnectionBuilder()
+        .withUrl("https://localhost:7196/orderhub")
+        .build();
+
+    connection.on("ReceiveTotalOrderCount", function(count) {
+        document.getElementById("totalOrderCount").innerText = count;
+
+        console.log("Toplam sipariş sayısı:", count);
+    });
+
+    connection.start()
+        .then(function() {
+            console.log("SignalR bağlantısı başarılı.");
+
+            connection.invoke("GetTotalOrderCount")
+                .catch(function(err) {
+                    console.error("Hub metodu çağrılırken hata oluştu:", err);
+                });
+        })
+        .catch(function(err) {
+            console.error("Bağlantı hatası:", err);
+        });
+</script>
+
+<h3>Toplam Sipariş Sayısı: <span id="totalOrderCount">0</span></h3>
+<h3>Hazırlanan Sipariş Sayısı: <span id="preparingOrderCount">0</span></h3>
